@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGAC - Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-small">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+            </div>
+            <span class="sidebar-title">SIGAC</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-view="dashboard">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="#" class="nav-item" data-view="ocupacao">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Ocupação</span>
+            </a>
+
+            <a href="#" class="nav-item" data-view="quartos">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>Quartos</span>
+            </a>
+
+            <a href="#" class="nav-item" data-view="alunos">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                    <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                </svg>
+                <span>Alunos</span>
+            </a>
+
+            <a href="#" class="nav-item" data-view="relatorios">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+                <span>Relatórios</span>
+            </a>
+
+            <a href="#" class="nav-item" data-view="historico">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Histórico</span>
+            </a>
+
+            <a href="#" class="nav-item admin-only" data-view="utilizadores">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Utilizadores</span>
+            </a>
+
+            <a href="#" class="nav-item admin-only" data-view="limpeza">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span>Limpeza PDF</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">A</div>
+                <div class="user-details">
+                    <span class="user-name" id="userName">Admin</span>
+                    <span class="user-role" id="userRole">Administrador</span>
+                </div>
+            </div>
+            <button class="btn-logout" id="logoutBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="main-header">
+            <button class="menu-toggle" id="menuToggle">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+
+            <div class="search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="globalSearch" placeholder="Pesquisar alunos, quartos, cursos...">
+            </div>
+
+            <div class="header-actions">
+                <span class="current-date" id="currentDate"></span>
+            </div>
+        </header>
+
+        <!-- Dashboard View -->
+        <section class="view active" id="view-dashboard">
+            <div class="view-header">
+                <h1>Dashboard</h1>
+                <p>Visão geral do sistema</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statTotalAlunos">0</span>
+                        <span class="stat-label">Total Alunos</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statQuartosOcupados">0</span>
+                        <span class="stat-label">Quartos Ocupados</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon yellow">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                            <line x1="1" y1="10" x2="23" y2="10"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statPagamentosPendentes">0</span>
+                        <span class="stat-label">Pagamentos Pendentes</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statCheckInsHoje">0</span>
+                        <span class="stat-label">Check-ins Hoje</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Ocupação por Ala</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="occupancy-bars">
+                            <div class="occupancy-item">
+                                <span class="occupancy-label">Ala Feminina</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFeminina" style="width: 0%"></div>
+                                </div>
+                                <span class="occupancy-value" id="occupancyFeminina">0%</span>
+                            </div>
+                            <div class="occupancy-item">
+                                <span class="occupancy-label">Ala Masculina</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressMasculina" style="width: 0%"></div>
+                                </div>
+                                <span class="occupancy-value" id="occupancyMasculina">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Atividade Recente</h3>
+                    </div>
+                    <div class="card-body">
+                        <ul class="activity-list" id="activityList">
+                            <li class="activity-item">
+                                <span class="activity-icon green"></span>
+                                <span class="activity-text">Sistema iniciado</span>
+                                <span class="activity-time">Agora</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ocupação View -->
+        <section class="view" id="view-ocupacao">
+            <div class="view-header">
+                <h1>Gestão de Ocupação</h1>
+                <div class="view-actions">
+                    <button class="btn btn-primary" id="btnNovoRegisto">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Novo Registo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Ala Feminina -->
+            <div class="wing-section">
+                <h2 class="wing-title feminine">
+                    <span class="wing-indicator"></span>
+                    Ala Feminina
+                </h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Quarto</th>
+                            <th>Cama</th>
+                            <th>Aluno</th>
+                            <th>Curso</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Estado</th>
+                            <th>Ações</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tabelaFeminina">
+                        <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ala Masculina -->
+            <div class="wing-section">
+                <h2 class="wing-title masculine">
+                    <span class="wing-indicator"></span>
+                    Ala Masculina
+                </h2>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Quarto</th>
+                            <th>Cama</th>
+                            <th>Aluno</th>
+                            <th>Curso</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Estado</th>
+                            <th>Ações</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tabelaMasculina">
+                        <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quartos View -->
+        <section class="view" id="view-quartos">
+            <div class="view-header">
+                <h1>Gestão de Quartos</h1>
+                <div class="view-actions">
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-filter="todos">Todos</button>
+                        <button class="filter-btn" data-filter="disponivel">Disponíveis</button>
+                        <button class="filter-btn" data-filter="ocupado">Ocupados</button>
+                        <button class="filter-btn" data-filter="manutencao">Manutenção</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rooms-grid" id="roomsGrid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Alunos View -->
+        <section class="view" id="view-alunos">
+            <div class="view-header">
+                <h1>Lista de Alunos</h1>
+                <div class="view-actions">
+                    <input type="text" class="search-input" id="searchAlunos" placeholder="Pesquisar por nome, NIF, curso...">
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>NIF</th>
+                        <th>Curso</th>
+                        <th>Tipo</th>
+                        <th>Quarto</th>
+                        <th>Estado</th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tabelaAlunos">
+                    <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Relatórios View -->
+        <section class="view" id="view-relatorios">
+            <div class="view-header">
+                <h1>Relatórios</h1>
+                <div class="view-actions">
+                    <button class="btn btn-secondary" id="btnExportPdf">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="filters-bar">
+                <div class="filter-item">
+                    <label>Data Início</label>
+                    <input type="date" id="filterDataInicio">
+                </div>
+                <div class="filter-item">
+                    <label>Data Fim</label>
+                    <input type="date" id="filterDataFim">
+                </div>
+                <div class="filter-item">
+                    <label>Curso</label>
+                    <select id="filterCurso">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="btnFiltrar">Filtrar</button>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Aluno</th>
+                        <th>NIF</th>
+                        <th>Curso</th>
+                        <th>Check-in</th>
+                        <th>Check-out</th>
+                        <th>Valor</th>
+                        <th>Estado Pagamento</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tabelaRelatorios">
+                    <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Histórico View -->
+        <section class="view" id="view-historico">
+            <div class="view-header">
+                <h1>Histórico de Atividades</h1>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Utilizador</th>
+                        <th>Ação</th>
+                        <th>Detalhes</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tabelaHistorico">
+                    <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Utilizadores View (Admin only) -->
+        <section class="view" id="view-utilizadores">
+            <div class="view-header">
+                <h1>Gestão de Utilizadores</h1>
+                <div class="view-actions">
+                    <button class="btn btn-primary" id="btnNovoUtilizador">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Novo Utilizador
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Perfil</th>
+                        <th>Estado</th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tabelaUtilizadores">
+                    <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Limpeza View (Admin only) -->
+        <section class="view" id="view-limpeza">
+            <div class="view-header">
+                <h1>PDF para Limpeza</h1>
+                <div class="view-actions">
+                    <button class="btn btn-primary" id="btnGerarPdfLimpeza">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        Gerar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="cleaning-preview" id="cleaningPreview">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="modalOverlay">
+    <!-- Admin Registration Modal -->
+    <div class="modal" id="modalAdminRegisto">
+        <div class="modal-header">
+            <h2>Novo Registo de Aluno</h2>
+            <button class="modal-close" data-close>&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="formAdminRegisto">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="alunoNome">Nome do Aluno *</label>
+                        <input type="text" id="alunoNome" name="nome" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="alunoGenero">Género *</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="genero" value="F" required> Feminino
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="genero" value="M"> Masculino
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="alunoNif">NIF (Contribuinte) *</label>
+                        <input type="text" id="alunoNif" name="contribuinte" required maxlength="9" pattern="[0-9]{9}">
+                    </div>
+                    <div class="form-group">
+                        <label for="alunoEmail">Email</label>
+                        <input type="email" id="alunoEmail" name="email">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="alunoCurso">Curso *</label>
+                        <input type="text" id="alunoCurso" name="curso" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="alunoTipoDuracao">Tipo de Duração *</label>
+                        <select id="alunoTipoDuracao" name="tipo_duracao" required>
+                            <option value="">Selecionar...</option>
+                            <option value="Longa">Longa Duração</option>
+                            <option value="Curta">Curta Duração</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="alunoCheckin">Data Check-in *</label>
+                        <input type="date" id="alunoCheckin" name="data_entrada" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="alunoCheckout">Data Check-out *</label>
+                        <input type="date" id="alunoCheckout" name="data_saida" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="alunoQuarto">Quarto *</label>
+                        <select id="alunoQuarto" name="quarto" required>
+                            <option value="">Selecionar género primeiro</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="alunoCama">Cama *</label>
+                        <select id="alunoCama" name="cama" required>
+                            <option value="">Selecionar quarto primeiro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row" id="rowValorPagar" style="display: none;">
+                    <div class="form-group">
+                        <label for="alunoValor">Valor a Pagar (€)</label>
+                        <input type="number" id="alunoValor" name="valor" value="20" min="0" step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="alunoObservacoes">Observações</label>
+                    <textarea id="alunoObservacoes" name="observacoes" rows="3"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close>Cancelar</button>
+            <button type="submit" form="formAdminRegisto" class="btn btn-primary">Guardar</button>
+        </div>
+    </div>
+
+    <!-- Reception Modal -->
+    <div class="modal" id="modalRececao">
+        <div class="modal-header">
+            <h2>Receção - Completar Dados</h2>
+            <button class="modal-close" data-close>&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="notice-box">
+                <strong>Nota:</strong> Os adultos deverão fazer o pagamento antecipado, no ato da entrega da chave do quarto (mínimo a pagar 4 noites = 20€ e a partir daqui mais 5€/noite).
+            </div>
+
+            <div class="search-nif-box">
+                <label>Pesquisar por NIF</label>
+                <div class="search-row">
+                    <input type="text" id="searchNif" placeholder="Digite o NIF...">
+                    <button type="button" class="btn btn-secondary" id="btnSearchNif">Pesquisar</button>
+                </div>
+            </div>
+
+            <form id="formRececao">
+                <input type="hidden" id="rececaoAlunoId" name="id">
+
+                <div class="form-group">
+                    <label>Aluno</label>
+                    <input type="text" id="rececaoNome" readonly class="readonly-field">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="rececaoTelefone">Telefone *</label>
+                        <input type="tel" id="rececaoTelefone" name="telefone" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="rececaoMorada">Morada *</label>
+                        <input type="text" id="rececaoMorada" name="morada" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="rececaoNif">NIF do Aluno *</label>
+                    <input type="text" id="rececaoNif" name="contribuinte" required maxlength="9">
+                </div>
+
+                <div class="form-section">
+                    <h4>Dados de Faturação (opcional, se diferente do aluno)</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="faturacaoNome">Nome Faturação</label>
+                            <input type="text" id="faturacaoNome" name="faturacao_nome">
+                        </div>
+                        <div class="form-group">
+                            <label for="faturacaoNif">NIF Faturação</label>
+                            <input type="text" id="faturacaoNif" name="faturacao_nif" maxlength="9">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="faturacaoMorada">Morada Faturação</label>
+                        <input type="text" id="faturacaoMorada" name="faturacao_morada">
+                    </div>
+                </div>
+
+                <div class="form-row" id="rowValorRecebido">
+                    <div class="form-group">
+                        <label for="rececaoValorRecebido">Valor Recebido (€)</label>
+                        <input type="number" id="rececaoValorRecebido" name="valor_recebido" min="0" step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="rececaoObservacoes">Observações</label>
+                    <textarea id="rececaoObservacoes" name="observacoes" rows="2"></textarea>
+                </div>
+
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="rececaoChaveEntregue" name="chave_entregue">
+                        Chave Entregue
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="rececaoPagamentoConfirmado" name="pagamento_confirmado">
+                        Pagamento Confirmado
+                    </label>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close>Cancelar</button>
+            <button type="submit" form="formRececao" class="btn btn-primary">Confirmar</button>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div class="modal" id="modalUtilizador">
+        <div class="modal-header">
+            <h2>Novo Utilizador</h2>
+            <button class="modal-close" data-close>&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="formUtilizador">
+                <div class="form-group">
+                    <label for="userNome">Nome *</label>
+                    <input type="text" id="userNome" name="nome" required>
+                </div>
+                <div class="form-group">
+                    <label for="userEmail">Email *</label>
+                    <input type="email" id="userEmail" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="userPassword">Password *</label>
+                    <input type="password" id="userPassword" name="password" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="userPerfil">Perfil *</label>
+                    <select id="userPerfil" name="role" required>
+                        <option value="">Selecionar...</option>
+                        <option value="admin">Administrador</option>
+                        <option value="recepcao">Receção</option>
+                        <option value="contabilidade">Contabilidade</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close>Cancelar</button>
+            <button type="submit" form="formUtilizador" class="btn btn-primary">Criar Utilizador</button>
+        </div>
+    </div>
+
+    <!-- Student Details Modal -->
+    <div class="modal modal-lg" id="modalDetalhesAluno">
+        <div class="modal-header">
+            <h2>Detalhes do Aluno</h2>
+            <button class="modal-close" data-close>&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="details-grid" id="detalhesAlunoContent">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-close>Fechar</button>
+            <button type="button" class="btn btn-primary" id="btnEditarAluno">Editar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
