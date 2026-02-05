@@ -1,84 +1,119 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Printer, Download, Calendar, BedDouble, Users } from 'lucide-react';
-import { mockRooms, mockStudents } from '@/data/mockData';
+import { Printer, Calendar, BedDouble, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { roomApi, bedApi, allocationApi, studentApi } from '@/api';
+import { ApiRoom, ApiBed, ApiAllocation, ApiStudent } from '@/types';
+import { generateCleaningMap, CleaningRoom } from '@/utils/pdfGenerator';
 
 export function CleaningPdfView() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const canPrint = user?.role === 'ADMIN' || user?.role === 'ADMINISTRACAO';
   const [lastPrintDate, setLastPrintDate] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Get rooms with occupancy info
-  const roomsWithOccupancy = mockRooms.map(room => {
-    const occupants = mockStudents.filter(s => s.quarto_id === room.id && !s.checkout);
-    const beds = room.camas.map(bed => {
-      const student = occupants.find(s => s.cama_id === bed.id);
-      return {
-        id: bed.id,
-        studentName: student?.nome || null,
-        checkoutDate: student?.data_saida || null,
-      };
-    });
-    return {
-      ...room,
-      beds,
-      occupantCount: occupants.length,
-    };
-  }).filter(room => room.estado !== 'Indisponivel');
+  const [apiRooms, setApiRooms] = useState<ApiRoom[]>([]);
+  const [apiBeds, setApiBeds] = useState<ApiBed[]>([]);
+  const [apiAllocations, setApiAllocations] = useState<ApiAllocation[]>([]);
+  const [apiStudents, setApiStudents] = useState<ApiStudent[]>([]);
 
-  const femaleRooms = roomsWithOccupancy.filter(r => r.tipo === 'Feminino').sort((a, b) => a.numero - b.numero);
-  const maleRooms = roomsWithOccupancy.filter(r => r.tipo === 'Masculino').sort((a, b) => a.numero - b.numero);
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [roomsData, bedsData, allocData, studentsData] = await Promise.all([
+        roomApi.getAll(),
+        bedApi.getAll(),
+        allocationApi.getActive(),
+        studentApi.getAll(),
+      ]);
+      setApiRooms(roomsData);
+      setApiBeds(bedsData);
+      setApiAllocations(allocData);
+      setApiStudents(studentsData);
+    } catch (error: any) {
+      console.error('Erro ao carregar dados:', error);
+      toast({
+        title: 'Erro',
+        description: 'Nao foi possivel carregar os dados.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Build room data with occupancy info
+  const roomsWithOccupancy = useMemo(() => {
+    return apiRooms
+      .filter(r => r.estado !== 'INDISPONIVEL')
+      .map(room => {
+        const roomBeds = apiBeds.filter(b => b.roomId === room.id);
+        const roomAllocations = apiAllocations.filter(a => a.roomId === room.id && a.ativo);
+
+        const beds = roomBeds.map(bed => {
+          const allocation = roomAllocations.find(a => a.bedId === bed.id);
+          const student = allocation ? apiStudents.find(s => s.id === allocation.studentId) : null;
+          const letter = bed.identificacao.split('-').pop() || 'A';
+          return {
+            id: letter,
+            studentName: student?.nome || null,
+            checkoutDate: student?.check_out ? student.check_out.split('T')[0] : null,
+          };
+        });
+
+        // Pad to 3 beds
+        while (beds.length < 3) {
+          beds.push({ id: String.fromCharCode(65 + beds.length), studentName: null, checkoutDate: null });
+        }
+
+        return {
+          numero: room.numero,
+          tipo: room.genero === 'F' ? 'Feminino' as const : 'Masculino' as const,
+          beds,
+          occupantCount: roomAllocations.length,
+          estado: room.estado,
+        };
+      });
+  }, [apiRooms, apiBeds, apiAllocations, apiStudents]);
+
+  const femaleRooms = useMemo(() =>
+    roomsWithOccupancy.filter(r => r.tipo === 'Feminino').sort((a, b) => parseInt(a.numero) - parseInt(b.numero)),
+    [roomsWithOccupancy]
+  );
+  const maleRooms = useMemo(() =>
+    roomsWithOccupancy.filter(r => r.tipo === 'Masculino').sort((a, b) => parseInt(a.numero) - parseInt(b.numero)),
+    [roomsWithOccupancy]
+  );
+
+  const totalActiveRooms = roomsWithOccupancy.length;
+  const totalOccupants = roomsWithOccupancy.reduce((sum, r) => sum + r.occupantCount, 0);
+  const emptyRooms = roomsWithOccupancy.filter(r => r.occupantCount === 0).length;
 
   const handlePrint = () => {
     const printDate = new Date().toISOString();
     setLastPrintDate(printDate);
-    
-    // Create print content
-    const printContent = document.getElementById('cleaning-print-content');
-    if (printContent) {
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        printWindow.document.write(`
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <title>Mapa de Limpeza - ${format(new Date(), 'dd/MM/yyyy', { locale: pt })}</title>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 20px; }
-              h1 { text-align: center; margin-bottom: 20px; }
-              h2 { margin-top: 30px; border-bottom: 2px solid #333; padding-bottom: 5px; }
-              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-              th, td { border: 1px solid #333; padding: 8px; text-align: left; }
-              th { background-color: #f0f0f0; }
-              .empty { color: #666; font-style: italic; }
-              .header-info { text-align: center; margin-bottom: 20px; color: #666; }
-              @media print {
-                .no-print { display: none; }
-              }
-            </style>
-          </head>
-          <body>
-            <h1>Mapa de Ocupação - Residência</h1>
-            <p class="header-info">Data: ${format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: pt })}</p>
-            ${printContent.innerHTML}
-          </body>
-          </html>
-        `);
-        printWindow.document.close();
-        printWindow.print();
-      }
-    }
-    
-    toast({ title: 'PDF gerado', description: 'O documento foi preparado para impressão.' });
-  };
 
-  const handleDownload = () => {
-    toast({ title: 'Download iniciado', description: 'O ficheiro está a ser gerado...' });
+    const cleaningRooms: CleaningRoom[] = roomsWithOccupancy.map(r => ({
+      numero: r.numero,
+      tipo: r.tipo,
+      beds: r.beds,
+      occupantCount: r.occupantCount,
+      estado: r.estado,
+    }));
+
+    generateCleaningMap(cleaningRooms);
+    toast({ title: 'PDF gerado', description: 'O documento foi preparado para impressao.' });
   };
 
   const RoomTable = ({ rooms, title, color }: { rooms: typeof roomsWithOccupancy; title: string; color: string }) => (
@@ -94,22 +129,22 @@ export function CleaningPdfView() {
             <TableHead>Cama A</TableHead>
             <TableHead>Cama B</TableHead>
             <TableHead>Cama C</TableHead>
-            <TableHead className="w-24 text-center">Ocupação</TableHead>
+            <TableHead className="w-24 text-center">Ocupacao</TableHead>
             <TableHead className="w-28">Estado</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rooms.map((room) => (
-            <TableRow key={room.id}>
+            <TableRow key={room.numero}>
               <TableCell className="font-bold">{room.numero}</TableCell>
-              {room.beds.map((bed) => (
-                <TableCell key={bed.id}>
+              {room.beds.map((bed, idx) => (
+                <TableCell key={idx}>
                   {bed.studentName ? (
                     <div>
                       <p className="font-medium">{bed.studentName}</p>
                       {bed.checkoutDate && (
                         <p className="text-xs text-muted-foreground">
-                          Saída: {format(new Date(bed.checkoutDate), 'dd/MM', { locale: pt })}
+                          Saida: {new Date(bed.checkoutDate).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' })}
                         </p>
                       )}
                     </div>
@@ -124,16 +159,14 @@ export function CleaningPdfView() {
                 </Badge>
               </TableCell>
               <TableCell>
-                <Badge 
+                <Badge
                   variant={
-                    room.estado === 'Manutencao' ? 'destructive' : 
-                    room.estado === 'A_Limpar' ? 'secondary' : 
+                    room.estado === 'MANUTENCAO' ? 'destructive' :
                     'outline'
                   }
                 >
-                  {room.estado === 'A_Limpar' ? 'A Limpar' : 
-                   room.estado === 'Manutencao' ? 'Manutenção' :
-                   room.occupantCount === 0 ? 'Disponível' : 'Ocupado'}
+                  {room.estado === 'MANUTENCAO' ? 'Manutencao' :
+                   room.occupantCount === 0 ? 'Disponivel' : 'Ocupado'}
                 </Badge>
               </TableCell>
             </TableRow>
@@ -143,36 +176,36 @@ export function CleaningPdfView() {
     </div>
   );
 
+  if (loading) {
+    return <div className="text-center py-8 text-muted-foreground">A carregar mapa de limpeza...</div>;
+  }
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Mapa de Limpeza</h1>
           <p className="text-muted-foreground">
-            Gerar PDF com ocupação atual dos quartos para equipa de limpeza
+            Gerar PDF com ocupacao atual dos quartos para equipa de limpeza
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleDownload}>
-            <Download className="w-4 h-4 mr-2" />
-            Download PDF
-          </Button>
-          <Button onClick={handlePrint}>
-            <Printer className="w-4 h-4 mr-2" />
-            Imprimir
-          </Button>
-        </div>
+        {canPrint && (
+          <div className="flex gap-2">
+            <Button onClick={handlePrint}>
+              <Printer className="w-4 h-4 mr-2" />
+              Imprimir
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
               <BedDouble className="w-8 h-8 text-primary" />
               <div>
-                <p className="text-2xl font-bold">{mockRooms.filter(r => r.estado !== 'Indisponivel').length}</p>
+                <p className="text-2xl font-bold">{totalActiveRooms}</p>
                 <p className="text-sm text-muted-foreground">Quartos Ativos</p>
               </div>
             </div>
@@ -183,7 +216,7 @@ export function CleaningPdfView() {
             <div className="flex items-center gap-3">
               <Users className="w-8 h-8 text-status-available" />
               <div>
-                <p className="text-2xl font-bold">{mockStudents.filter(s => !s.checkout).length}</p>
+                <p className="text-2xl font-bold">{totalOccupants}</p>
                 <p className="text-sm text-muted-foreground">Ocupantes</p>
               </div>
             </div>
@@ -194,9 +227,7 @@ export function CleaningPdfView() {
             <div className="flex items-center gap-3">
               <BedDouble className="w-8 h-8 text-muted-foreground" />
               <div>
-                <p className="text-2xl font-bold">
-                  {roomsWithOccupancy.filter(r => r.occupantCount === 0).length}
-                </p>
+                <p className="text-2xl font-bold">{emptyRooms}</p>
                 <p className="text-sm text-muted-foreground">Quartos Vagos</p>
               </div>
             </div>
@@ -208,24 +239,23 @@ export function CleaningPdfView() {
               <Calendar className="w-8 h-8 text-muted-foreground" />
               <div>
                 <p className="text-sm font-medium">
-                  {lastPrintDate 
+                  {lastPrintDate
                     ? format(new Date(lastPrintDate), 'dd/MM HH:mm', { locale: pt })
                     : 'Nunca'
                   }
                 </p>
-                <p className="text-sm text-muted-foreground">Última Impressão</p>
+                <p className="text-sm text-muted-foreground">Ultima Impressao</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Preview Card */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Calendar className="w-5 h-5" />
-            Pré-visualização - {format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: pt })}
+            Pre-visualizacao - {format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: pt })}
           </CardTitle>
         </CardHeader>
         <CardContent>

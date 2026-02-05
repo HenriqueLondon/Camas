@@ -1,0 +1,490 @@
+================================================================================
+  SIGAC - SISTEMA DE GESTAO DE ALOJAMENTO
+  MAPEAMENTO COMPLETO: ROLES, ENDPOINTS E LIGACOES FRONTEND/BACKEND
+================================================================================
+
+Gerado em: 2026-02-03
+Projeto: dormitory-companion-main
+Backend: Spring Boot 3.5.9 (Java 21) - porta 8080
+Frontend: React + TypeScript + Vite - pasta frontend/
+Base de Dados: MySQL (indigo-snake-68958.zap.cloud:3306/sigac_db)
+
+================================================================================
+1. ROLES DISPONIVEIS
+================================================================================
+
+  ADMIN          - Acesso total ao sistema
+  ADMINISTRACAO  - Gestao administrativa (quartos, ocupacao)
+  RECECAO        - Check-in/out, entregas de chaves, pagamentos
+  CONTABILIDADE  - Relatorios, exportacoes, consultas
+  LIMPEZA        - Mapa de limpeza (apenas visualizacao)
+
+================================================================================
+2. MENU LATERAL (SIDEBAR) POR ROLE
+================================================================================
+
+  ADMIN:
+    - Ocupacao        (OccupancyView)
+    - Quartos         (RoomsView)
+    - Formandos       (StudentsView)
+    - Pagamentos      (OccupancyView - tab pagamentos)
+    - Historico       (HistoryView)
+    - Relatorios      (ReportsView)
+    - Limpeza         (CleaningPdfView)
+    - Utilizadores    (UserManagementView)
+
+  RECECAO:
+    - Ocupacao        (OccupancyView)
+    - Quartos         (RoomsView)
+    - Formandos       (StudentsView)
+
+  CONTABILIDADE:
+    - Pagamentos      (OccupancyView - tab pagamentos)
+    - Ocupacao        (OccupancyView)
+    - Relatorios      (ReportsView)
+    - Historico       (HistoryView)
+
+  LIMPEZA:
+    - Mapa de Limpeza (CleaningPdfView)
+
+  ADMINISTRACAO:
+    - Ocupacao        (fallback default)
+
+================================================================================
+3. PERMISSOES DO FRONTEND (PERMISSIONS em types/index.ts)
+================================================================================
+
+  Permissao                   Roles com acesso
+  -------------------------   --------------------------------
+  canManageUsers              ADMIN
+  canManageOccupations        ADMIN
+  canManageRooms              ADMIN
+  canManageNotes              ADMIN
+  canEditAllFields            ADMIN
+  canManageCheckin            ADMIN, RECECAO
+  canManageKeys               ADMIN, RECECAO
+  canConfirmPayment           ADMIN, RECECAO
+  canFillStudentData          ADMIN, RECECAO
+  canViewReports              ADMIN, CONTABILIDADE
+  canExport                   ADMIN, CONTABILIDADE
+  canReadOccupations          ADMIN, RECECAO, CONTABILIDADE
+  canSearch                   ADMIN, RECECAO, CONTABILIDADE
+
+================================================================================
+4. TODOS OS ENDPOINTS DO BACKEND
+================================================================================
+
+LEGENDA:
+  [PUB]  = Publico (sem autenticacao)
+  [AUTH] = Requer JWT token (qualquer role autenticado)
+  NOTA: O backend NAO tem restricoes por role nos endpoints.
+        Qualquer utilizador autenticado pode chamar qualquer endpoint.
+        A restricao por role e feita apenas no FRONTEND.
+
+--------------------------------------------------------------------------------
+4.1 AUTH CONTROLLER (/api/auth) - Autenticacao
+--------------------------------------------------------------------------------
+
+  [PUB]  POST   /api/auth/login          Login (email + password -> JWT token)
+  [PUB]  GET    /api/auth/validate       Validar token JWT
+  [PUB]  POST   /api/auth/refresh        Renovar token JWT
+
+  Resposta do login:
+  {
+    "id": 1,
+    "token": "eyJhbGciOiJI...",
+    "type": "Bearer",
+    "email": "admin@sigac.com",
+    "name": "Admin User",
+    "role": "ADMIN",
+    "expiresIn": 1738600000000
+  }
+
+--------------------------------------------------------------------------------
+4.2 STUDENT CONTROLLER (/api/students) - Formandos
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/students                   Listar todos os formandos
+  [AUTH]  GET    /api/students/{id}              Obter formando por ID
+  [AUTH]  POST   /api/students                   Criar novo formando
+  [AUTH]  POST   /api/students/simple            Criar formando (simplificado)
+  [AUTH]  PUT    /api/students/{id}              Atualizar formando
+  [AUTH]  DELETE /api/students/{id}              Remover formando
+  [AUTH]  GET    /api/students/search/nome       Pesquisar por nome (?nome=...)
+  [AUTH]  GET    /api/students/search/curso      Pesquisar por curso (?curso=...)
+  [AUTH]  GET    /api/students/search/nif        Pesquisar por NIF (?nif=...)
+  [AUTH]  GET    /api/students/test-hello        Endpoint de teste
+  [AUTH]  POST   /api/students/test-post         Endpoint de teste POST
+  [AUTH]  POST   /api/students/test-create       Endpoint de teste criar
+
+  Campos da entidade Student (backend):
+    - id          (Integer, auto-gerado)
+    - nome        (String, obrigatorio)
+    - nif         (String, obrigatorio, unico)
+    - telefone    (String, obrigatorio)
+    - email       (String, obrigatorio)
+    - curso       (String, obrigatorio)
+    - check_in    (LocalDateTime, obrigatorio - auto se nao enviado)
+    - check_out   (LocalDateTime, obrigatorio - auto se nao enviado)
+    - tipo_curso  (Enum: CURTA, LONGA)
+    - observacoes (String, opcional)
+
+--------------------------------------------------------------------------------
+4.3 USER CONTROLLER (/api/users) - Utilizadores
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/users                      Listar todos os utilizadores
+  [AUTH]  GET    /api/users/{id}                 Obter utilizador por ID
+  [AUTH]  POST   /api/users                      Criar utilizador
+  [AUTH]  PUT    /api/users/{id}                 Atualizar utilizador
+  [AUTH]  DELETE /api/users/{id}                 Remover utilizador
+  [AUTH]  PATCH  /api/users/{id}/status          Ativar/desativar (?ativo=true/false)
+  [AUTH]  GET    /api/users/role/{role}          Listar por role
+  [AUTH]  GET    /api/users/check-admin/{id}     Verificar se e admin
+  [AUTH]  GET    /api/users/email/{email}        Obter por email
+  [AUTH]  GET    /api/users/active               Listar utilizadores ativos
+  [AUTH]  GET    /api/users/search               Pesquisar (?name=&email=&role=)
+  [AUTH]  GET    /api/users/health               Health check
+
+--------------------------------------------------------------------------------
+4.4 ROOM CONTROLLER (/api/room) - Quartos
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/room/rooms                 Listar todos os quartos
+  [AUTH]  GET    /api/room/room/{id}             Obter quarto por ID
+  [AUTH]  POST   /api/room/createRoom            Criar quarto
+  [AUTH]  PUT    /api/room/editRoom/{id}         Editar quarto
+  [AUTH]  DELETE /api/room/deleteRoom/{id}       Remover quarto
+  [AUTH]  GET    /api/room/test                  Endpoint de teste
+
+--------------------------------------------------------------------------------
+4.5 BED CONTROLLER (/api/bed) - Camas
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/bed/beds                   Listar todas as camas
+  [AUTH]  GET    /api/bed/available              Listar camas disponiveis
+  [AUTH]  GET    /api/bed/occupied               Listar camas ocupadas
+  [AUTH]  GET    /api/bed/room/{roomId}          Camas de um quarto
+  [AUTH]  GET    /api/bed/room/{roomId}/available Camas disponiveis num quarto
+  [AUTH]  GET    /api/bed/bed/{id}               Obter cama por ID
+  [AUTH]  POST   /api/bed/createBed              Criar cama
+  [AUTH]  PUT    /api/bed/editBed/{id}           Editar cama
+  [AUTH]  DELETE /api/bed/deleteBed/{id}         Remover cama
+  [AUTH]  PUT    /api/bed/occupy/{id}            Marcar cama como ocupada
+  [AUTH]  PUT    /api/bed/release/{id}           Libertar cama
+
+--------------------------------------------------------------------------------
+4.6 PAYMENT CONTROLLER (/api/payments) - Pagamentos
+--------------------------------------------------------------------------------
+
+  [PUB]  GET    /api/payments/health             Health check
+  [PUB]  GET    /api/payments/tipos-curso        Listar tipos de curso (enum)
+  [AUTH]  GET    /api/payments                    Listar pagamentos
+  [AUTH]  GET    /api/payments/{id}               Obter pagamento por ID
+  [AUTH]  POST   /api/payments                    Criar pagamento
+  [AUTH]  PUT    /api/payments/{id}               Atualizar pagamento
+  [AUTH]  POST   /api/payments/{id}/confirm       Confirmar pagamento
+  [AUTH]  DELETE /api/payments/{id}               Remover pagamento
+  [AUTH]  GET    /api/payments/student/{studentId} Pagamentos de um formando
+  [AUTH]  GET    /api/payments/status/{status}    Filtrar por estado (true/false)
+  [AUTH]  GET    /api/payments/received-by/{userId} Pagamentos recebidos por user
+  [AUTH]  GET    /api/payments/chave-entregue/{bool} Filtrar por entrega de chave
+  [AUTH]  GET    /api/payments/course-type/{tipo} Filtrar por tipo de curso
+
+--------------------------------------------------------------------------------
+4.7 ROOM ALLOCATION CONTROLLER (/api/allocation) - Alocacoes
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/allocation/allocations      Listar todas as alocacoes
+  [AUTH]  GET    /api/allocation/active           Listar alocacoes ativas
+  [AUTH]  GET    /api/allocation/inactive         Listar alocacoes inativas
+  [AUTH]  GET    /api/allocation/allocation/{id}  Obter alocacao por ID
+  [AUTH]  GET    /api/allocation/student/{id}     Alocacoes de um formando
+  [AUTH]  GET    /api/allocation/student/{id}/active  Alocacao ativa de um formando
+  [AUTH]  GET    /api/allocation/room/{roomId}    Alocacoes de um quarto
+  [AUTH]  GET    /api/allocation/room/{roomId}/active  Alocacoes ativas num quarto
+  [AUTH]  POST   /api/allocation/createAllocation Criar alocacao (check-in)
+  [AUTH]  PUT    /api/allocation/editAllocation/{id} Editar alocacao
+  [AUTH]  POST   /api/allocation/deactivate/{id}  Desativar alocacao (check-out)
+  [AUTH]  DELETE /api/allocation/deleteAllocation/{id} Remover alocacao
+
+--------------------------------------------------------------------------------
+4.8 RECEPTION DATA CONTROLLER (/api/reception) - Dados de Rececao
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/reception/data              Listar dados de rececao
+  [AUTH]  GET    /api/reception/data/{id}         Obter por ID
+  [AUTH]  GET    /api/reception/student/{studentId} Dados de rececao de formando
+  [AUTH]  POST   /api/reception/createData        Criar dados de rececao
+  [AUTH]  PUT    /api/reception/editData/{id}     Editar dados de rececao
+  [AUTH]  DELETE /api/reception/deleteData/{id}   Remover por ID
+  [AUTH]  DELETE /api/reception/student/{studentId} Remover por formando
+
+--------------------------------------------------------------------------------
+4.9 AUDIT CONTROLLER (/api/audit) - Auditoria
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/audit                       Listar logs de auditoria
+  [AUTH]  GET    /api/audit/pdf                   Gerar PDF de auditoria
+
+--------------------------------------------------------------------------------
+4.10 REPORT / WEB CONTROLLER - Teste
+--------------------------------------------------------------------------------
+
+  [AUTH]  GET    /api/report/report               Endpoint de teste
+  [AUTH]  GET    /api/web/web                     Endpoint de teste
+
+================================================================================
+5. LIGACOES FRONTEND <-> BACKEND (quais views chamam quais endpoints)
+================================================================================
+
+  FRONTEND VIEW              ENDPOINT(S) CHAMADOS          METODO
+  -------------------------  ----------------------------   ------
+  Login (AuthContext)        /api/auth/login                POST
+
+  OccupancyView             /api/students                  GET
+                            /api/students                  POST
+                            /api/students/{id}             PUT
+
+  StudentsView              /api/students                  GET
+                            /api/students                  POST
+                            /api/students/{id}             DELETE
+
+  UserManagementView        /api/users                     GET
+                            /api/users                     POST
+                            /api/users/{id}                PUT
+                            /api/users/{id}                DELETE
+                            /api/users/{id}/status         PATCH
+
+  RoomsView                 (usa dados mock - SEM ligacao ao backend)
+  ReportsView               (usa dados mock - SEM ligacao ao backend)
+  HistoryView               (usa dados mock - SEM ligacao ao backend)
+  CleaningPdfView           (usa dados mock - SEM ligacao ao backend)
+
+================================================================================
+6. ACOES DISPONIVEIS POR ROLE (RESUMO COMPLETO)
+================================================================================
+
+------------------------------------------------------------------------
+6.1 ADMIN - Acesso total
+------------------------------------------------------------------------
+
+  FORMANDOS (StudentsView + OccupancyView):
+    [x] Ver lista de todos os formandos (GET /api/students)
+    [x] Pesquisar formandos (nome, curso, email, telefone)
+    [x] Adicionar novo formando (POST /api/students)
+    [x] Editar formando existente (PUT /api/students/{id})
+    [x] Remover formando (DELETE /api/students/{id})
+    [x] Marcar check-in/check-out (local, sem endpoint)
+    [x] Marcar chave entregue (local, sem endpoint)
+    [x] Confirmar pagamento (local, sem endpoint)
+    [x] Ver detalhes do formando
+
+  OCUPACAO (OccupancyView):
+    [x] Ver tabela de ocupacao (ala feminina + masculina)
+    [x] Registar formando num quarto
+    [x] Editar formando na ocupacao
+    [x] Gerir pagamentos pendentes
+    [x] Editar notas gerais
+    [x] Botao "Novo Aluno"
+
+  QUARTOS (RoomsView):
+    [x] Ver todos os quartos
+    [x] Filtrar por estado
+    [x] Editar estado do quarto (via modal)
+
+  UTILIZADORES (UserManagementView):
+    [x] Ver lista de utilizadores (GET /api/users)
+    [x] Criar novo utilizador (POST /api/users)
+    [x] Editar utilizador (PUT /api/users/{id})
+    [x] Ativar/desativar utilizador (PATCH /api/users/{id}/status)
+    [x] Remover utilizador (DELETE /api/users/{id})
+    [x] Ver estatisticas por role
+
+  RELATORIOS (ReportsView):
+    [x] Ver estatisticas financeiras
+    [x] Ver receitas por tipo de estadia
+    [x] Exportar PDF
+    [x] Exportar Excel
+
+  HISTORICO (HistoryView):
+    [x] Ver historico de estadias
+    [x] Pesquisar no historico
+
+  LIMPEZA (CleaningPdfView):
+    [x] Ver mapa de limpeza
+    [x] Imprimir mapa de limpeza
+
+------------------------------------------------------------------------
+6.2 RECECAO - Gestao de check-in e entregas
+------------------------------------------------------------------------
+
+  FORMANDOS (StudentsView):
+    [x] Ver lista de formandos (GET /api/students)
+    [x] Pesquisar formandos
+    [x] Adicionar novo formando (POST /api/students)
+    [x] Marcar check-in/check-out
+    [x] Marcar chave entregue
+    [x] Confirmar pagamento
+    [x] Ver detalhes do formando
+    [ ] NAO pode editar formando existente
+    [ ] NAO pode remover formando
+
+  OCUPACAO (OccupancyView):
+    [x] Ver tabela de ocupacao
+    [x] Ver check-ins pendentes (alerta especial)
+    [x] Fazer check-in (ReceptionFormModal)
+    [x] Pesquisar por NIF
+    [x] Preencher dados obrigatorios (telefone, morada, NIF)
+    [x] Usar dados de faturacao diferentes
+    [ ] NAO pode registar novo aluno na ocupacao
+    [ ] NAO pode editar notas gerais
+
+  QUARTOS (RoomsView):
+    [x] Ver quartos (apenas visualizacao)
+    [ ] NAO pode editar quartos
+
+------------------------------------------------------------------------
+6.3 CONTABILIDADE - Relatorios e consultas
+------------------------------------------------------------------------
+
+  OCUPACAO (OccupancyView):
+    [x] Ver tabela de ocupacao (apenas leitura)
+    [x] Pesquisar formandos
+    [ ] NAO pode criar/editar/remover formandos
+
+  PAGAMENTOS (OccupancyView - tab pagamentos):
+    [x] Ver pagamentos pendentes
+    [x] Gerir pagamentos
+    [x] Ver detalhes de pagamento
+
+  RELATORIOS (ReportsView):
+    [x] Ver estatisticas financeiras
+    [x] Exportar PDF
+    [x] Exportar Excel
+
+  HISTORICO (HistoryView):
+    [x] Ver historico de estadias
+    [x] Pesquisar no historico
+
+------------------------------------------------------------------------
+6.4 LIMPEZA - Mapa de limpeza
+------------------------------------------------------------------------
+
+  LIMPEZA (CleaningPdfView):
+    [x] Ver mapa de limpeza (quartos e ocupantes)
+    [x] Ver datas de checkout
+    [x] Ver estatisticas (quartos ativos, ocupantes, quartos vazios)
+    [ ] NAO pode imprimir (botao so para ADMIN)
+    [ ] NAO tem acesso a outras funcionalidades
+
+------------------------------------------------------------------------
+6.5 ADMINISTRACAO - (Parcialmente implementado)
+------------------------------------------------------------------------
+
+  OCUPACAO (OccupancyView):
+    [x] Ver tabela de ocupacao
+    [x] Registar formandos (tratado como ADMIN nesta view)
+    [x] Editar formandos
+    NOTA: Esta role e tratada como ADMIN na OccupancyView
+          (isAdmin = user?.role === 'ADMIN' || user?.role === 'ADMINISTRACAO')
+
+  SIDEBAR: Nao tem menu especifico, usa o default (so Ocupacao)
+
+================================================================================
+7. MAPEAMENTO DE CAMPOS: FRONTEND <-> BACKEND
+================================================================================
+
+  Frontend (Student)          Backend (Student entity)      Conversao
+  -------------------------   -------------------------     ---------
+  id (string)                 id (Integer)                  String(id)
+  nome                        nome                          direto
+  genero ('M'/'F')            (nao existe no backend)       hardcoded 'M'
+  email                       email                         direto
+  codigo_curso                curso                         renomeado
+  tipo_estadia ('Curta'/'Longa') tipo_curso ('CURTA'/'LONGA') convertido
+  valor (number)              (nao existe no backend)       calculado: LONGA=0, CURTA=20
+  quarto_id                   (nao existe no backend)       null
+  cama_id                     (nao existe no backend)       null
+  data_entrada                check_in (LocalDateTime)      split('T')[0]
+  data_saida                  check_out (LocalDateTime)     split('T')[0]
+  telefone                    telefone                      direto
+  contribuinte                nif                           renomeado
+  checkin (boolean)           (nao existe no backend)       false
+  checkout (boolean)          (nao existe no backend)       false
+  chave_entregue (boolean)    (nao existe no backend)       false
+  pagamento_confirmado        (nao existe no backend)       false
+  observacoes                 observacoes                   direto
+  payment_status              (nao existe no backend)       'Pendente'
+
+  NOTA: Campos como genero, quarto_id, cama_id, checkin, checkout,
+        chave_entregue, pagamento_confirmado e payment_status
+        existem APENAS no frontend e nao sao persistidos na BD.
+
+================================================================================
+8. ENDPOINTS DO BACKEND SEM LIGACAO AO FRONTEND
+================================================================================
+
+  Os seguintes endpoints existem no backend mas NAO sao chamados
+  por nenhuma view do frontend:
+
+  STUDENTS:
+    - GET  /api/students/{id}           (obter por ID)
+    - POST /api/students/simple         (criar simplificado)
+    - GET  /api/students/search/nome    (pesquisar por nome)
+    - GET  /api/students/search/curso   (pesquisar por curso)
+    - GET  /api/students/search/nif     (pesquisar por NIF)
+    - GET  /api/students/test-hello     (teste)
+    - POST /api/students/test-post      (teste)
+    - POST /api/students/test-create    (teste)
+
+  ROOMS:
+    - GET    /api/room/rooms            (listar quartos)
+    - GET    /api/room/room/{id}        (obter quarto)
+    - POST   /api/room/createRoom       (criar quarto)
+    - PUT    /api/room/editRoom/{id}    (editar quarto)
+    - DELETE /api/room/deleteRoom/{id}  (remover quarto)
+
+  BEDS (nenhum endpoint e chamado):
+    - Todos os 11 endpoints de /api/bed/*
+
+  PAYMENTS (nenhum endpoint e chamado):
+    - Todos os 13 endpoints de /api/payments/*
+
+  ALLOCATIONS (nenhum endpoint e chamado):
+    - Todos os 12 endpoints de /api/allocation/*
+
+  RECEPTION DATA (nenhum endpoint e chamado):
+    - Todos os 7 endpoints de /api/reception/*
+
+  AUDIT:
+    - GET /api/audit         (listar logs)
+    - GET /api/audit/pdf     (gerar PDF)
+
+================================================================================
+9. PROBLEMAS IDENTIFICADOS / NOTAS
+================================================================================
+
+  1. SEGURANCA: O backend NAO restringe endpoints por role.
+     Qualquer utilizador autenticado pode chamar DELETE /api/users/{id}.
+     A restricao e feita APENAS no frontend (esconder botoes).
+     Recomendacao: Adicionar @PreAuthorize nos controllers.
+
+  2. CAMPOS NAO PERSISTIDOS: checkin, checkout, chave_entregue,
+     pagamento_confirmado, genero, quarto_id, cama_id e payment_status
+     existem apenas no state do React. Ao recarregar a pagina, perdem-se.
+
+  3. VIEWS COM MOCK DATA: RoomsView, ReportsView, HistoryView e
+     CleaningPdfView usam dados ficticios de mockData.ts.
+     Nao estao ligadas ao backend.
+
+  4. ENDPOINTS NAO UTILIZADOS: Mais de 50 endpoints do backend
+     (rooms, beds, payments, allocations, reception, audit)
+     nao sao chamados pelo frontend.
+
+  5. ROLE ADMINISTRACAO: Definida no enum mas sem menu especifico
+     no sidebar. So tem acesso parcial na OccupancyView.
+
+================================================================================
+FIM DO DOCUMENTO
+================================================================================

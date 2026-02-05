@@ -61,10 +61,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const data = await response.json();
 
-      setUser(data);
-      localStorage.setItem("username", data.username);
+      // Map backend response fields to frontend User interface
+      const mappedUser: User = {
+        id: data.id,
+        username: data.name || data.username || '',
+        email: data.email,
+        password: '',
+        ativo: true,
+        role: data.role as Role,
+      };
+
+      setUser(mappedUser);
+      localStorage.setItem("username", mappedUser.username);
       localStorage.setItem("token", data.token);
-      localStorage.setItem("user_id", data.id);
+      localStorage.setItem("user_id", String(data.id));
       return true;
     } catch (error) {
       console.error("Erro no login:", error);

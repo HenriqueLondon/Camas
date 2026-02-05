@@ -8,26 +8,20 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
-import { Edit, Lock, Mail, Shield, UserPlus, Users } from 'lucide-react';
+import { Edit, Lock, Mail, Shield, Trash2, UserPlus, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { User } from '@/types/User';
 import { Role, getRoleBadgeVariant, getRoleLabel } from '@/types/Role';
 import { useAuth } from '@/contexts/AuthContext';
 
-type BackendUser = {
-  id: number;
-  name: string;
-  email: string;
-  ativo: boolean;
-  role: Role;
-  createdAt: string;
-};
+const API_BASE = 'http://localhost:8080/api/users';
 
 function UserManagementView() {
   const { toast } = useToast();
   const { updateUser } = useAuth();
 
   const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
@@ -37,9 +31,14 @@ function UserManagementView() {
   const [role, setRole] = useState<Role>(Role.RECECAO);
 
   // -------------------------------
-  // HELPER: obtém token fresco do localStorage
+  // HELPER: obtém token do localStorage
   // -------------------------------
   const getToken = (): string | null => localStorage.getItem('token');
+
+  const authHeaders = (token: string) => ({
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  });
 
   // -------------------------------
   // LOAD USERS
@@ -48,7 +47,6 @@ function UserManagementView() {
     const token = getToken();
 
     if (!token) {
-      console.warn('⚠️ Token não encontrado no localStorage');
       toast({
         title: 'Sessão expirada',
         description: 'Por favor faz login novamente.',
@@ -57,40 +55,31 @@ function UserManagementView() {
       return;
     }
 
+    setLoading(true);
     try {
-      console.log('🔍 Chamada GET /api/users com token:', token.substring(0, 30) + '...');
-
-      const response = await fetch('http://localhost:8080/api/users', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const response = await fetch(API_BASE, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      console.log('📨 Response status:', response.status);
 
       if (!response.ok) {
         const errorBody = await response.text();
-        console.error('❌ Erro da API:', errorBody);
         throw new Error(`Erro ${response.status}: ${errorBody}`);
       }
 
-      const data: BackendUser[] = await response.json();
-      console.log('✅ Utilizadores carregados:', data.length);
+      const data: User[] = await response.json();
       setUsers(data);
     } catch (err: any) {
       toast({
-        title: 'Erro',
+        title: 'Erro ao carregar utilizadores',
         description: err.message,
         variant: 'destructive',
       });
+    } finally {
+      setLoading(false);
     }
   };
 
-  // -------------------------------
-  // USEEFFECT — sem referências quebradas
-  // -------------------------------
   useEffect(() => {
-    console.log('🚀 useEffect iniciado — a carregar utilizadores...');
     loadUsers();
   }, []);
 
@@ -123,7 +112,16 @@ function UserManagementView() {
     if (!name || !formEmail) {
       toast({
         title: 'Erro',
-        description: 'Nome e email são obrigatórios',
+        description: 'Nome e email são obrigatórios.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!editingUser && !password) {
+      toast({
+        title: 'Erro',
+        description: 'Password é obrigatória para novos utilizadores.',
         variant: 'destructive',
       });
       return;
@@ -135,13 +133,13 @@ function UserManagementView() {
     }
 
     try {
+      let res: Response;
+
       if (editingUser) {
-        const res = await fetch(`http://localhost:8080/api/users/${editingUser.id}`, {
+        // EDIT
+        res = await fetch(`${API_BASE}/${editingUser.id}`, {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
+          headers: authHeaders(token),
           body: JSON.stringify({
             name,
             email: formEmail,
@@ -149,14 +147,11 @@ function UserManagementView() {
             role,
           }),
         });
-        console.log('📨 PUT response:', res.status);
       } else {
-        const res = await fetch('http://localhost:8080/api/users', {
+        // CREATE
+        res = await fetch(API_BASE, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
+          headers: authHeaders(token),
           body: JSON.stringify({
             name,
             email: formEmail,
@@ -164,14 +159,23 @@ function UserManagementView() {
             role,
           }),
         });
-        console.log('📨 POST response:', res.status);
       }
+
+      if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(`Erro ${res.status}: ${errorBody}`);
+      }
+
+      toast({
+        title: editingUser ? 'Utilizador atualizado' : 'Utilizador criado',
+        description: `${name} foi ${editingUser ? 'atualizado' : 'criado'} com sucesso.`,
+      });
 
       await loadUsers();
       setModalOpen(false);
     } catch (err: any) {
       toast({
-        title: 'Erro',
+        title: 'Erro ao guardar',
         description: err.message,
         variant: 'destructive',
       });
@@ -179,22 +183,67 @@ function UserManagementView() {
   };
 
   // -------------------------------
-  // TOGGLE ACTIVE
+  // TOGGLE ACTIVE (corrigido para endpoint real do backend)
   // -------------------------------
-  const handleToggleActive = async (userId: number) => {
+  const handleToggleActive = async (user: User) => {
     const token = getToken();
     if (!token) return;
 
+    const newStatus = !user.ativo;
+
     try {
-      await fetch(`http://localhost:8080/api/users/${userId}/toggle`, {
+      const res = await fetch(`${API_BASE}/${user.id}/status?ativo=${newStatus}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(`Erro ${res.status}: ${errorBody}`);
+      }
+
+      toast({
+        title: 'Estado atualizado',
+        description: `${user.name} está agora ${newStatus ? 'ativo' : 'inativo'}.`,
       });
 
       await loadUsers();
     } catch (err: any) {
       toast({
-        title: 'Erro',
+        title: 'Erro ao alterar estado',
+        description: err.message,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // -------------------------------
+  // DELETE USER
+  // -------------------------------
+  const handleDelete = async (user: User) => {
+    const token = getToken();
+    if (!token) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/${user.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(`Erro ${res.status}: ${errorBody}`);
+      }
+
+      toast({
+        title: 'Utilizador eliminado',
+        description: `${user.name} foi eliminado com sucesso.`,
+      });
+
+      await loadUsers();
+    } catch (err: any) {
+      toast({
+        title: 'Erro ao eliminar',
         description: err.message,
         variant: 'destructive',
       });
@@ -230,7 +279,19 @@ function UserManagementView() {
 
       {/* STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-        <Card><CardContent className="pt-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg bg-primary/10"><Users className="w-5 h-5 text-primary"/></div><div><p className="text-2xl font-bold">{roleStats.total}</p><p className="text-sm text-muted-foreground">Total</p></div></div></CardContent></Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Users className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{roleStats.total}</p>
+                <p className="text-sm text-muted-foreground">Total</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* USERS TABLE */}
@@ -253,42 +314,70 @@ function UserManagementView() {
             </TableHeader>
 
             <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-
-                  <TableCell>
-                    <Badge variant={getRoleBadgeVariant(user.role)}>
-                      {getRoleLabel(user.role)}
-                    </Badge>
-                  </TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={user.ativo}
-                        onCheckedChange={() => handleToggleActive(user.id)}
-                      />
-                      <span className={user.ativo ? 'text-green-600' : 'text-muted-foreground'}>
-                        {user.ativo ? 'Ativo' : 'Inativo'}
-                      </span>
-                    </div>
-                  </TableCell>
-
-                  <TableCell>
-                    {new Date(user.createdAt).toLocaleDateString('pt-PT')}
-                  </TableCell>
-
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => handleOpenModal(user)}>
-                      <Edit className="w-4 h-4" />
-                    </Button>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    A carregar utilizadores...
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              ) : users.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    Nenhum utilizador encontrado.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell className="font-medium">{user.name}</TableCell>
+                    <TableCell>{user.email}</TableCell>
 
+                    <TableCell>
+                      <Badge variant={getRoleBadgeVariant(user.role)}>
+                        {getRoleLabel(user.role)}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={user.ativo}
+                          onCheckedChange={() => handleToggleActive(user)}
+                        />
+                        <span className={user.ativo ? 'text-green-600' : 'text-muted-foreground'}>
+                          {user.ativo ? 'Ativo' : 'Inativo'}
+                        </span>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>
+                      {user.createdAt
+                        ? new Date(user.createdAt).toLocaleDateString('pt-PT')
+                        : '—'
+                      }
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => handleOpenModal(user)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        {user.role !== 'ADMIN' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handleDelete(user)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
           </Table>
         </CardContent>
       </Card>
@@ -360,7 +449,7 @@ function UserManagementView() {
                   <SelectValue placeholder="Selecionar perfil" />
                 </SelectTrigger>
 
-                <SelectContent>
+                <SelectContent className="z-[200]">
                   <SelectItem value="ADMIN">Administrador - Acesso Total</SelectItem>
                   <SelectItem value="RECECAO">Receção</SelectItem>
                   <SelectItem value="CONTABILIDADE">Contabilidade</SelectItem>

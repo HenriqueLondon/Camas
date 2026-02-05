@@ -13,6 +13,7 @@ const statusOptions: { value: RoomStatus | 'all'; label: string; emoji: string }
   { value: 'Ocupado', label: 'Ocupado', emoji: '🔴' },
   { value: 'A_Limpar', label: 'A Limpar', emoji: '🟡' },
   { value: 'Indisponivel', label: 'Indisponível', emoji: '⚫' },
+  { value: 'Manutencao', label: 'Manutenção', emoji: '🔧' },
 ];
 
 export function RoomStatusFilter({ value, onChange, counts }: RoomStatusFilterProps) {

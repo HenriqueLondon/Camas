@@ -24,7 +24,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Set default tab based on role
-    if (user?.role === 'Contabilidade') {
+    if (user?.role === 'CONTABILIDADE') {
       setActiveTab('payments');
     } else {
       setActiveTab('occupancy');

@@ -8,6 +8,8 @@ import { StudentsView } from '@/components/views/StudentsView';
 import { ReportsView } from '@/components/views/ReportsView';
 import { HistoryView } from '@/components/views/HistoryView';
 import { OccupancyView } from '@/components/views/OccupancyView';
+import { CheckInView } from '@/components/views/CheckInView';
+import { CheckOutView } from '@/components/views/CheckOutView';
 import UserManagementView from '@/components/users/UserManagementView';
 import { CleaningPdfView } from '@/components/cleaning/CleaningPdfView';
 
@@ -24,10 +26,22 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Set default tab based on role
-    if (user?.role === 'Contabilidade') {
-      setActiveTab('payments');
-    } else {
-      setActiveTab('occupancy');
+    switch (user?.role) {
+      case 'ADMINISTRACAO':
+        setActiveTab('students');
+        break;
+      case 'RECECAO':
+        setActiveTab('checkin');
+        break;
+      case 'CONTABILIDADE':
+        setActiveTab('reports');
+        break;
+      case 'LIMPEZA':
+        setActiveTab('cleaning');
+        break;
+      default:
+        setActiveTab('students');
+        break;
     }
   }, [user?.role]);
 
@@ -40,14 +54,15 @@ export default function DashboardPage() {
       case 'rooms':
         return <RoomsView />;
       case 'students':
-      case 'checkin':
         return <StudentsView />;
+      case 'checkin':
+        return <CheckInView />;
+      case 'checkout':
+        return <CheckOutView />;
       case 'reports':
         return <ReportsView />;
       case 'history':
         return <HistoryView />;
-      case 'payments':
-        return <OccupancyView />;
       case 'users':
         return <UserManagementView />;
       case 'cleaning':

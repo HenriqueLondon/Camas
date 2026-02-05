@@ -2,25 +2,30 @@ package com.cencal.sigac.controller;
 
 import com.cencal.sigac.entity.Bed;
 import com.cencal.sigac.service.BedService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * Controller para gestão de camas (beds)
+ * Controller para gestao de camas (beds)
  * Base URL: /api/bed
  */
 @RestController
 @RequestMapping("/api/bed")
 public class BedController {
 
+    private static final Logger log = LoggerFactory.getLogger(BedController.class);
+
     private final BedService bedService;
 
     public BedController(BedService bedService) {
         this.bedService = bedService;
-        System.out.println("✅ BedController criado");
+        log.info("BedController criado");
     }
 
     /**
@@ -29,17 +34,17 @@ public class BedController {
      */
     @GetMapping("/beds")
     public ResponseEntity<List<Bed>> getAllBeds() {
-        System.out.println("GET /api/bed/beds - Listar todas as camas");
+        log.debug("GET /api/bed/beds - Listar todas as camas");
         return ResponseEntity.ok(bedService.getAllBeds());
     }
 
     /**
-     * Listar camas disponíveis (não ocupadas)
+     * Listar camas disponiveis (nao ocupadas)
      * GET /api/bed/available
      */
     @GetMapping("/available")
     public ResponseEntity<List<Bed>> getAvailableBeds() {
-        System.out.println("GET /api/bed/available - Listar camas disponíveis");
+        log.debug("GET /api/bed/available - Listar camas disponiveis");
         return ResponseEntity.ok(bedService.getAvailableBeds());
     }
 
@@ -49,27 +54,27 @@ public class BedController {
      */
     @GetMapping("/occupied")
     public ResponseEntity<List<Bed>> getOccupiedBeds() {
-        System.out.println("GET /api/bed/occupied - Listar camas ocupadas");
+        log.debug("GET /api/bed/occupied - Listar camas ocupadas");
         return ResponseEntity.ok(bedService.getOccupiedBeds());
     }
 
     /**
-     * Listar camas de um quarto específico
+     * Listar camas de um quarto especifico
      * GET /api/bed/room/{roomId}
      */
     @GetMapping("/room/{roomId}")
     public ResponseEntity<List<Bed>> getBedsByRoom(@PathVariable Integer roomId) {
-        System.out.println("GET /api/bed/room/" + roomId + " - Listar camas do quarto");
+        log.debug("GET /api/bed/room/{} - Listar camas do quarto", roomId);
         return ResponseEntity.ok(bedService.getBedsByRoomId(roomId));
     }
 
     /**
-     * Listar camas disponíveis de um quarto específico
+     * Listar camas disponiveis de um quarto especifico
      * GET /api/bed/room/{roomId}/available
      */
     @GetMapping("/room/{roomId}/available")
     public ResponseEntity<List<Bed>> getAvailableBedsByRoom(@PathVariable Integer roomId) {
-        System.out.println("GET /api/bed/room/" + roomId + "/available - Camas disponíveis do quarto");
+        log.debug("GET /api/bed/room/{}/available - Camas disponiveis do quarto", roomId);
         return ResponseEntity.ok(bedService.getAvailableBedsByRoom(roomId));
     }
 
@@ -79,12 +84,12 @@ public class BedController {
      */
     @GetMapping("/bed/{id}")
     public ResponseEntity<Bed> getBedById(@PathVariable Integer id) {
-        System.out.println("GET /api/bed/bed/" + id);
+        log.debug("GET /api/bed/bed/{}", id);
         try {
             Bed bed = bedService.getBedById(id);
             return ResponseEntity.ok(bed);
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.notFound().build();
         }
     }
@@ -95,16 +100,17 @@ public class BedController {
      * Body: { "roomId": 1, "identificacao": "101A-A", "ocupada": false }
      */
     @PostMapping("/createBed")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRACAO')")
     public ResponseEntity<?> createBed(@RequestBody Bed bed) {
-        System.out.println("POST /api/bed/createBed - Criar nova cama");
-        System.out.println("Dados: roomId=" + bed.getRoomId() + ", identificacao=" + bed.getIdentificacao());
-        
+        log.debug("POST /api/bed/createBed - Criar nova cama");
+        log.debug("Dados: roomId={}, identificacao={}", bed.getRoomId(), bed.getIdentificacao());
+
         try {
             Bed savedBed = bedService.createBed(bed);
-            System.out.println("✅ Cama criada com ID: " + savedBed.getId());
+            log.info("Cama criada com ID: {}", savedBed.getId());
             return ResponseEntity.status(HttpStatus.CREATED).body(savedBed);
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -115,15 +121,16 @@ public class BedController {
      * Body: { "identificacao": "101A-B", "ocupada": true }
      */
     @PutMapping("/editBed/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRACAO')")
     public ResponseEntity<?> editBed(@PathVariable Integer id, @RequestBody Bed bedDetails) {
-        System.out.println("PUT /api/bed/editBed/" + id);
-        
+        log.debug("PUT /api/bed/editBed/{}", id);
+
         try {
             Bed updatedBed = bedService.editBed(id, bedDetails);
-            System.out.println("✅ Cama atualizada");
+            log.info("Cama atualizada");
             return ResponseEntity.ok(updatedBed);
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -133,15 +140,16 @@ public class BedController {
      * DELETE /api/bed/deleteBed/{id}
      */
     @DeleteMapping("/deleteBed/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRACAO')")
     public ResponseEntity<?> deleteBed(@PathVariable Integer id) {
-        System.out.println("DELETE /api/bed/deleteBed/" + id);
-        
+        log.debug("DELETE /api/bed/deleteBed/{}", id);
+
         try {
             bedService.deleteBed(id);
-            System.out.println("✅ Cama deletada");
+            log.info("Cama deletada");
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
@@ -151,33 +159,35 @@ public class BedController {
      * PUT /api/bed/occupy/{id}
      */
     @PutMapping("/occupy/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRACAO','RECECAO')")
     public ResponseEntity<?> occupyBed(@PathVariable Integer id) {
-        System.out.println("PUT /api/bed/occupy/" + id + " - Ocupar cama");
-        
+        log.debug("PUT /api/bed/occupy/{} - Ocupar cama", id);
+
         try {
             Bed bed = bedService.occupyBed(id);
-            System.out.println("✅ Cama ocupada");
+            log.info("Cama ocupada");
             return ResponseEntity.ok(bed);
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     /**
-     * Liberar cama (marcar como disponível)
+     * Liberar cama (marcar como disponivel)
      * PUT /api/bed/release/{id}
      */
     @PutMapping("/release/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','ADMINISTRACAO','RECECAO')")
     public ResponseEntity<?> releaseBed(@PathVariable Integer id) {
-        System.out.println("PUT /api/bed/release/" + id + " - Liberar cama");
-        
+        log.debug("PUT /api/bed/release/{} - Liberar cama", id);
+
         try {
             Bed bed = bedService.releaseBed(id);
-            System.out.println("✅ Cama liberada");
+            log.info("Cama liberada");
             return ResponseEntity.ok(bed);
         } catch (RuntimeException e) {
-            System.out.println("❌ Erro: " + e.getMessage());
+            log.error("Erro: {}", e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }

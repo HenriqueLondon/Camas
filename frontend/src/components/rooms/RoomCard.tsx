@@ -18,13 +18,15 @@ const statusConfig: Record<RoomStatus, { label: string; className: string; emoji
 
 export function RoomCard({ room, onClick, isCleaningView = false }: RoomCardProps) {
   const status = statusConfig[room.estado];
-  const occupantCount = room.occupants?.length || 0;
+  const occupantCount = room.camas?.filter(b => b.ocupado).length || room.occupants?.length || 0;
 
   return (
     <div
       onClick={!isCleaningView ? onClick : undefined}
       className={cn(
-        "relative rounded-xl border border-border bg-card p-4 transition-all duration-200 animate-fade-in",
+        "relative rounded-xl border p-4 transition-all duration-200 animate-fade-in",
+        room.tipo === 'Feminino' && "border-pink-200 bg-pink-50/40",
+        room.tipo === 'Masculino' && "border-blue-200 bg-blue-50/40",
         !isCleaningView && "cursor-pointer hover:shadow-soft hover:scale-[1.02]",
         isCleaningView && "cursor-default"
       )}

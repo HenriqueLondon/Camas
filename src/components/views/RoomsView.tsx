@@ -13,7 +13,7 @@ export function RoomsView() {
   const [filter, setFilter] = useState<RoomStatus | 'all'>('all');
   const [search, setSearch] = useState('');
 
-  const canCreate = user?.role === 'Admin';
+  const canCreate = user?.role === 'ADMIN';
 
   const filteredRooms = mockRooms.filter(room => {
     if (search) {

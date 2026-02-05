@@ -1,71 +1,30 @@
-import { Student } from '@/types';
+import { apiGet, apiPost, apiPut, apiDelete } from './apiClient';
+import type { ApiStudent } from '@/types';
 
-const API_BASE_URL = 'http://localhost:8080/api';
+export async function getAll(): Promise<ApiStudent[]> {
+  return apiGet<ApiStudent[]>('/students');
+}
 
-export const studentApi = {
-  // Buscar todos os formandos
-  async getAll(): Promise<Student[]> {
-    const response = await fetch(`${API_BASE_URL}/students`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+export async function create(studentData: Omit<ApiStudent, 'id'>): Promise<ApiStudent> {
+  return apiPost<ApiStudent>('/students', studentData);
+}
 
-    if (!response.ok) {
-      throw new Error('Erro ao buscar formandos');
-    }
+export async function update(id: number, studentData: Partial<ApiStudent>): Promise<ApiStudent> {
+  return apiPut<ApiStudent>(`/students/${id}`, studentData);
+}
 
-    return response.json();
-  },
+export async function remove(id: number): Promise<void> {
+  return apiDelete(`/students/${id}`);
+}
 
-  // Adicionar novo formando
-  async create(studentData: Omit<Student, 'id'>): Promise<Student> {
-    const response = await fetch(`${API_BASE_URL}/students`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-      body: JSON.stringify(studentData),
-    });
+export async function searchByName(nome: string): Promise<ApiStudent[]> {
+  return apiGet<ApiStudent[]>(`/students/search?nome=${encodeURIComponent(nome)}`);
+}
 
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Erro ao criar formando: ${error}`);
-    }
+export async function searchByNif(nif: string): Promise<ApiStudent[]> {
+  return apiGet<ApiStudent[]>(`/students/search?nif=${encodeURIComponent(nif)}`);
+}
 
-    return response.json();
-  },
-
-  // Atualizar formando
-  async update(id: string, studentData: Partial<Student>): Promise<Student> {
-    const response = await fetch(`${API_BASE_URL}/students/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-      body: JSON.stringify(studentData),
-    });
-
-    if (!response.ok) {
-      throw new Error('Erro ao atualizar formando');
-    }
-
-    return response.json();
-  },
-
-  // Deletar formando
-  async delete(id: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/students/${id}`, {
-      method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Erro ao deletar formando');
-    }
-  },
-};
+export async function searchByCurso(curso: string): Promise<ApiStudent[]> {
+  return apiGet<ApiStudent[]>(`/students/search?curso=${encodeURIComponent(curso)}`);
+}

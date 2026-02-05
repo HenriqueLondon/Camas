@@ -103,18 +103,18 @@ export const PERMISSIONS = {
   canEditAllFields: (role: UserRole) => role === 'ADMIN',
   
   // Receção pode gerir check-in, chaves, pagamentos
-  canManageCheckin: (role: UserRole) => ['Admin', 'Rececao'].includes(role),
-  canManageKeys: (role: UserRole) => ['Admin', 'Rececao'].includes(role),
-  canConfirmPayment: (role: UserRole) => ['Admin', 'Rececao'].includes(role),
-  canFillStudentData: (role: UserRole) => ['Admin', 'Rececao'].includes(role),
-  
+  canManageCheckin: (role: UserRole) => ['ADMIN', 'RECECAO'].includes(role),
+  canManageKeys: (role: UserRole) => ['ADMIN', 'RECECAO'].includes(role),
+  canConfirmPayment: (role: UserRole) => ['ADMIN', 'RECECAO'].includes(role),
+  canFillStudentData: (role: UserRole) => ['ADMIN', 'RECECAO'].includes(role),
+
   // Contabilidade pode ver relatórios e exportar
-  canViewReports: (role: UserRole) => ['Admin', 'Contabilidade'].includes(role),
-  canExport: (role: UserRole) => ['Admin', 'Contabilidade'].includes(role),
-  
+  canViewReports: (role: UserRole) => ['ADMIN', 'CONTABILIDADE'].includes(role),
+  canExport: (role: UserRole) => ['ADMIN', 'CONTABILIDADE'].includes(role),
+
   // Leitura geral
-  canReadOccupations: (role: UserRole) => ['Admin', 'Rececao', 'Contabilidade'].includes(role),
-  canSearch: (role: UserRole) => ['Admin', 'Rececao', 'Contabilidade'].includes(role),
+  canReadOccupations: (role: UserRole) => ['ADMIN', 'RECECAO', 'CONTABILIDADE'].includes(role),
+  canSearch: (role: UserRole) => ['ADMIN', 'RECECAO', 'CONTABILIDADE'].includes(role),
 } as const;
 
 // Nota para exibição na Receção

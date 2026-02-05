@@ -5,3 +5,6 @@
 .DS_Store
 dist/
 build/
+
+# Project exclude paths
+/target/
